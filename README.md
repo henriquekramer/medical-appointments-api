@@ -15,6 +15,10 @@ npm run db:seed    # opcional: dados de exemplo (login demo@example.com / demo12
 npm run dev        # http://localhost:3000/health
 ```
 
+Documentação interativa (Swagger UI) em `/docs`; o documento OpenAPI 3.1 fica em `/openapi.json`.
+
+**Segurança:** headers do `helmet`; CORS liberado para qualquer origem, ou só para as de `CORS_ORIGINS` (lista separada por vírgula); `POST /auth/login` aceita até `LOGIN_RATE_LIMIT_MAX` falhas por IP a cada 15 minutos (padrão 5) e depois responde 429.
+
 ## Scripts
 
 | Script                 | O que faz                         |
