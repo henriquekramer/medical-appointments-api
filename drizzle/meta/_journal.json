@@ -15,6 +15,13 @@
       "when": 1797793164756,
       "tag": "0001_create_patients",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797794095764,
+      "tag": "0002_create_procedures",
+      "breakpoints": true
     }
   ]
 }
