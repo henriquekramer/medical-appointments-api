@@ -4,6 +4,8 @@ import { authenticate, authUserId } from '../../middlewares/authenticate.ts';
 import { validate } from '../../middlewares/validate.ts';
 import {
   createAppointmentSchema,
+  listAppointmentsQuerySchema,
+  type ListAppointmentsQuery,
   updateAppointmentSchema,
   updateStatusSchema,
 } from './appointments.schemas.ts';
@@ -11,6 +13,7 @@ import {
   createAppointment,
   deleteAppointment,
   getAppointment,
+  listAppointments,
   updateAppointment,
   updateAppointmentStatus,
 } from './appointments.service.ts';
@@ -22,6 +25,11 @@ appointmentsRouter.use(authenticate);
 appointmentsRouter.post('/', validate({ body: createAppointmentSchema }), async (req, res) => {
   const appointment = await createAppointment(authUserId(req), req.body);
   res.status(201).json({ appointment });
+});
+
+appointmentsRouter.get('/', validate({ query: listAppointmentsQuerySchema }), async (req, res) => {
+  const query = req.query as unknown as ListAppointmentsQuery;
+  res.json(await listAppointments(authUserId(req), query));
 });
 
 appointmentsRouter.get('/:id', validate({ params: idParamsSchema }), async (req, res) => {

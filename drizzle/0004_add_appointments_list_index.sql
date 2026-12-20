@@ -1,0 +1,1 @@
+CREATE INDEX "appointments_user_id_scheduled_at_list_idx" ON "appointments" USING btree ("user_id","scheduled_at");

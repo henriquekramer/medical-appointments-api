@@ -1,10 +1,11 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { db, type Database } from '../../db/index.ts';
 import { PG_UNIQUE_VIOLATION, pgErrorCode } from '../../db/pg-errors.ts';
 import { appointmentProcedures, appointments, patients, procedures } from '../../db/schema.ts';
 import { ConflictError, NotFoundError } from '../../errors.ts';
 import type {
   CreateAppointmentInput,
+  ListAppointmentsQuery,
   UpdateAppointmentInput,
   UpdateStatusInput,
 } from './appointments.schemas.ts';
@@ -80,6 +81,46 @@ async function replaceProcedures(tx: Transaction, appointmentId: number, procedu
   }
 }
 
+/** Colunas e relações do formato público da consulta (detalhe e listagem). */
+const appointmentShape = {
+  columns: { id: true, scheduledAt: true, status: true, notes: true, createdAt: true },
+  with: {
+    patient: { columns: { id: true, name: true, phone: true, birthDate: true } },
+    appointmentProcedures: {
+      columns: {},
+      with: { procedure: { columns: { id: true, name: true, priceCents: true } } },
+    },
+  },
+} as const;
+
+type AppointmentRow = NonNullable<
+  Awaited<ReturnType<typeof db.query.appointments.findFirst<typeof appointmentShape>>>
+>;
+
+/** Soma dos preços atuais por consulta, agregada no banco; consulta sem procedimentos fica de fora. */
+async function sumTotals(tx: Executor, ids: number[]): Promise<Map<number, number>> {
+  if (ids.length === 0) return new Map();
+  const rows = await tx
+    .select({
+      appointmentId: appointmentProcedures.appointmentId,
+      totalCents: sql<number>`sum(${procedures.priceCents})`.mapWith(Number),
+    })
+    .from(appointmentProcedures)
+    .innerJoin(procedures, eq(procedures.id, appointmentProcedures.procedureId))
+    .where(inArray(appointmentProcedures.appointmentId, ids))
+    .groupBy(appointmentProcedures.appointmentId);
+  return new Map(rows.map((row) => [row.appointmentId, row.totalCents]));
+}
+
+/** Achata os vínculos em `procedures` (ordenados por nome, depois id) e anexa o total. */
+function toAppointment(row: AppointmentRow, totals: Map<number, number>): Appointment {
+  const { appointmentProcedures: links, ...appointment } = row;
+  const linked = links
+    .map((link) => link.procedure)
+    .sort((a, b) => (a.name === b.name ? a.id - b.id : a.name < b.name ? -1 : 1));
+  return { ...appointment, procedures: linked, totalCents: totals.get(row.id) ?? 0 };
+}
+
 /** Detalhe da consulta: query relacional (paciente + procedimentos) e total agregado no banco. */
 async function findAppointment(
   tx: Executor,
@@ -87,32 +128,11 @@ async function findAppointment(
   id: number,
 ): Promise<Appointment | undefined> {
   const row = await tx.query.appointments.findFirst({
+    ...appointmentShape,
     where: ownedBy(userId, id),
-    columns: { id: true, scheduledAt: true, status: true, notes: true, createdAt: true },
-    with: {
-      patient: { columns: { id: true, name: true, phone: true, birthDate: true } },
-      appointmentProcedures: {
-        columns: {},
-        with: { procedure: { columns: { id: true, name: true, priceCents: true } } },
-      },
-    },
   });
   if (!row) return undefined;
-
-  const [{ totalCents }] = (await tx
-    .select({
-      totalCents: sql<number>`coalesce(sum(${procedures.priceCents}), 0)`.mapWith(Number),
-    })
-    .from(appointmentProcedures)
-    .innerJoin(procedures, eq(procedures.id, appointmentProcedures.procedureId))
-    .where(eq(appointmentProcedures.appointmentId, id))) as [{ totalCents: number }];
-
-  const { appointmentProcedures: links, ...appointment } = row;
-  const linked = links
-    .map((link) => link.procedure)
-    .sort((a, b) => (a.name === b.name ? a.id - b.id : a.name < b.name ? -1 : 1));
-
-  return { ...appointment, procedures: linked, totalCents };
+  return toAppointment(row, await sumTotals(tx, [id]));
 }
 
 async function findOrFail(tx: Executor, userId: number, id: number): Promise<Appointment> {
@@ -140,6 +160,48 @@ export function createAppointment(
       return findOrFail(tx, userId, created!.id);
     }),
   );
+}
+
+export type AppointmentPage = {
+  appointments: Appointment[];
+  page: number;
+  limit: number;
+  total: number;
+};
+
+/**
+ * Agenda do usuário com filtros opcionais, paginada por `scheduled_at` (empate por `id`).
+ * Três queries fixas, independente do tamanho da página: count, página relacional e totais.
+ */
+export async function listAppointments(
+  userId: number,
+  { from, to, status, patientId, page, limit }: ListAppointmentsQuery,
+): Promise<AppointmentPage> {
+  // `and` ignora os `undefined`: só entram os filtros enviados.
+  const where = and(
+    eq(appointments.userId, userId),
+    from && gte(appointments.scheduledAt, from),
+    to && lt(appointments.scheduledAt, to),
+    status && eq(appointments.status, status),
+    patientId !== undefined ? eq(appointments.patientId, patientId) : undefined,
+  );
+
+  const [{ total }] = (await db.select({ total: count() }).from(appointments).where(where)) as [
+    { total: number },
+  ];
+  const rows = await db.query.appointments.findMany({
+    ...appointmentShape,
+    where,
+    orderBy: [asc(appointments.scheduledAt), asc(appointments.id)],
+    limit,
+    offset: (page - 1) * limit,
+  });
+  const totals = await sumTotals(
+    db,
+    rows.map((row) => row.id),
+  );
+
+  return { appointments: rows.map((row) => toAppointment(row, totals)), page, limit, total };
 }
 
 export function getAppointment(userId: number, id: number): Promise<Appointment> {

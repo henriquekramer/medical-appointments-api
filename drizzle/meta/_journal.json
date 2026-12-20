@@ -29,6 +29,13 @@
       "when": 1797794890214,
       "tag": "0003_create_appointments",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797798507658,
+      "tag": "0004_add_appointments_list_index",
+      "breakpoints": true
     }
   ]
 }

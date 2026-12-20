@@ -77,6 +77,8 @@ export const appointments = pgTable(
     uniqueIndex('appointments_user_id_scheduled_at_idx')
       .on(table.userId, table.scheduledAt)
       .where(sql`${table.status} <> 'canceled'`),
+    // Listagem por período: o índice parcial acima não cobre consultas canceladas.
+    index('appointments_user_id_scheduled_at_list_idx').on(table.userId, table.scheduledAt),
     index('appointments_patient_id_idx').on(table.patientId),
   ],
 );
