@@ -18,7 +18,9 @@
     "db:migrate": "node --env-file-if-exists=.env src/db/migrate.ts",
     "db:studio": "node --env-file-if-exists=.env node_modules/drizzle-kit/bin.cjs studio",
     "test": "node --env-file-if-exists=.env.test node_modules/vitest/vitest.mjs run",
-    "test:watch": "node --env-file-if-exists=.env.test node_modules/vitest/vitest.mjs"
+    "test:watch": "node --env-file-if-exists=.env.test node_modules/vitest/vitest.mjs",
+    "db:seed": "node --env-file-if-exists=.env src/db/seed.ts",
+    "smoke": "node scripts/smoke.ts"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

@@ -1,0 +1,19 @@
+# Blueprint do Render. A versão do Node vem do .nvmrc.
+# DATABASE_URL (Neon prod) é pedida no dashboard na criação; JWT_SECRET é gerado pelo Render.
+services:
+  - type: web
+    name: medical-appointments-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm run db:migrate && npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
