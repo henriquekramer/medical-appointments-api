@@ -1,22 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
+import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION, pgErrorCode } from '../db/pg-errors.ts';
 import { AppError, ConflictError } from '../errors.ts';
-
-const PG_UNIQUE_VIOLATION = '23505';
-const PG_FOREIGN_KEY_VIOLATION = '23503';
-
-/** Código SQLSTATE do Postgres, inclusive quando o Drizzle embrulha o erro do pg em `cause`. */
-function pgErrorCode(err: unknown): string | undefined {
-  for (let current = err; current instanceof Error; current = current.cause) {
-    if (
-      'code' in current &&
-      typeof current.code === 'string' &&
-      /^[0-9A-Z]{5}$/.test(current.code)
-    ) {
-      return current.code;
-    }
-  }
-  return undefined;
-}
 
 function toAppError(err: unknown): AppError | undefined {
   if (err instanceof AppError) return err;
