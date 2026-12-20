@@ -18,18 +18,19 @@ API REST para um profissional de saúde gerenciar pacientes, procedimentos e a p
 
 ## Testando em 1 minuto
 
-Pelo navegador: abra o [`/docs`](https://medical-appointments-api-9uvj.onrender.com/docs), crie uma conta em `POST /auth/register`, faça login em `POST /auth/login`, cole o `token` em **Authorize** e use as outras rotas pelo **Try it out**.
+Pelo navegador: abra o [`/docs`](https://medical-appointments-api-9uvj.onrender.com/docs), crie uma conta em `POST /auth/register` **trocando o e-mail do exemplo** por outro qualquer (ex.: `seu-nome@example.com`; o do exemplo provavelmente já foi usado e dá 409), faça login em `POST /auth/login`, cole o `token` em **Authorize** e use as outras rotas pelo **Try it out**.
 
 Pelo terminal:
 
 ```sh
 API=https://medical-appointments-api-9uvj.onrender.com
+EMAIL="ana-$(date +%s)@example.com"   # e-mail único a cada execução
 
 curl -s -X POST $API/auth/register -H 'Content-Type: application/json' \
-  -d '{"name":"Ana Souza","email":"ana@example.com","password":"senha-segura"}'
+  -d "{\"name\":\"Ana Souza\",\"email\":\"$EMAIL\",\"password\":\"senha-segura\"}"
 
 TOKEN=$(curl -s -X POST $API/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"ana@example.com","password":"senha-segura"}' | sed -E 's/.*"token":"([^"]+)".*/\1/')
+  -d "{\"email\":\"$EMAIL\",\"password\":\"senha-segura\"}" | sed -E 's/.*"token":"([^"]+)".*/\1/')
 
 curl -s $API/users/me -H "Authorization: Bearer $TOKEN"
 ```
