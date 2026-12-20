@@ -2,6 +2,7 @@ import express from 'express';
 import { errorHandler } from './middlewares/error-handler.ts';
 import { notFound } from './middlewares/not-found.ts';
 import { authRouter } from './modules/auth/auth.routes.ts';
+import { patientsRouter } from './modules/patients/patients.routes.ts';
 import { usersRouter } from './modules/users/users.routes.ts';
 
 export const app = express();
@@ -14,6 +15,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/auth', authRouter);
 app.use('/users', usersRouter);
+app.use('/patients', patientsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
