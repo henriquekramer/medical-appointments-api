@@ -44,7 +44,9 @@ function toSchema(schema: z.ZodType, io: 'input' | 'output' = 'input'): JsonSche
 
 const EXAMPLE = {
   userName: 'Ana Souza',
-  email: 'ana@example.com',
+  // Único por boot do servidor: na demo compartilhada um e-mail fixo dá 409 depois do primeiro
+  // register. O mesmo valor aparece no register e no login, então o fluxo funciona sem editar.
+  email: `ana-${Date.now().toString(36)}@example.com`,
   password: 'senha-segura',
   patientName: 'João da Silva',
   phone: '(11) 98765-4321',
@@ -168,6 +170,7 @@ type ErrorStatus = keyof typeof ERROR_DESCRIPTIONS;
 
 type OperationSpec = {
   summary: string;
+  description?: string;
   tag: string;
   auth?: boolean;
   body?: z.ZodType;
@@ -217,6 +220,7 @@ function operation(spec: OperationSpec) {
 
   return {
     summary: spec.summary,
+    ...(spec.description && { description: spec.description }),
     tags: [spec.tag],
     ...(auth && { security: [{ bearerAuth: [] }] }),
     ...(parameters.length > 0 && { parameters }),
@@ -345,6 +349,9 @@ export const openApiDocument = {
       post: operation({
         tag: 'Auth',
         summary: 'Cria conta',
+        description:
+          'O e-mail precisa ser único: se outra pessoa já usou o do exemplo, troque por outro ' +
+          '(e-mail repetido responde **409**). Depois, faça login com o mesmo e-mail e senha.',
         auth: false,
         body: registerSchema,
         examples: { name: EXAMPLE.userName, email: EXAMPLE.email, password: EXAMPLE.password },

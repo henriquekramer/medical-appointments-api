@@ -18,7 +18,7 @@ API REST para um profissional de saúde gerenciar pacientes, procedimentos e a p
 
 ## Testando em 1 minuto
 
-Pelo navegador: abra o [`/docs`](https://medical-appointments-api-9uvj.onrender.com/docs), crie uma conta em `POST /auth/register` **trocando o e-mail do exemplo** por outro qualquer (ex.: `seu-nome@example.com`; o do exemplo provavelmente já foi usado e dá 409), faça login em `POST /auth/login`, cole o `token` em **Authorize** e use as outras rotas pelo **Try it out**.
+Pelo navegador: abra o [`/docs`](https://medical-appointments-api-9uvj.onrender.com/docs), crie uma conta em `POST /auth/register` (se der 409, o e-mail do exemplo já foi usado: troque por outro qualquer, como `seu-nome@example.com`), faça login em `POST /auth/login`, cole o `token` em **Authorize** e use as outras rotas pelo **Try it out**.
 
 Pelo terminal:
 
