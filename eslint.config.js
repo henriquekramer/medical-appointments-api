@@ -10,6 +10,10 @@ export default defineConfig(
   tseslint.configs.recommended,
   {
     languageOptions: { globals: globals.node },
+    rules: {
+      // Express identifica error handlers pela aridade (4 args): `_next` precisa existir.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
   prettier,
 );
