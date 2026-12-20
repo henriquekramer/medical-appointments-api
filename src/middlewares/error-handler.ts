@@ -1,5 +1,10 @@
 import type { ErrorRequestHandler } from 'express';
-import { PG_FOREIGN_KEY_VIOLATION, PG_UNIQUE_VIOLATION, pgErrorCode } from '../db/pg-errors.ts';
+import {
+  PG_FOREIGN_KEY_VIOLATION,
+  PG_RESTRICT_VIOLATION,
+  PG_UNIQUE_VIOLATION,
+  pgErrorCode,
+} from '../db/pg-errors.ts';
 import { AppError, ConflictError } from '../errors.ts';
 
 function toAppError(err: unknown): AppError | undefined {
@@ -14,6 +19,7 @@ function toAppError(err: unknown): AppError | undefined {
     case PG_UNIQUE_VIOLATION:
       return new ConflictError('Registro já existe.');
     case PG_FOREIGN_KEY_VIOLATION:
+    case PG_RESTRICT_VIOLATION:
       return new ConflictError('Operação viola um relacionamento entre registros.');
   }
   return undefined;

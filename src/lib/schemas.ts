@@ -1,7 +1,7 @@
 import type { Request } from 'express';
 import { z } from 'zod';
 
-const PG_INT_MAX = 2_147_483_647;
+export const PG_INT_MAX = 2_147_483_647;
 
 /** `:id` de rota: inteiro positivo que cabe numa coluna `integer` do Postgres. */
 export const idParamsSchema = z.object({
